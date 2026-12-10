@@ -9,3 +9,7 @@ aws:
     sms-type: Transactional
     sms_data_type: String
     sms_attribute_type: AWS.SNS.SMS.SMSType
+
+security:
+  jwt:
+    secret: qwPImPaYOtHAUFBQO1PIoTP8C9yLrRIXIdJE7UZqe0s=

@@ -3,6 +3,8 @@ package com.food.mall.messages.infrastructure.input.rest;
 import com.food.mall.messages.application.dto.builder.request.NotificationRequestDtoTestBuilder;
 import com.food.mall.messages.application.dto.request.NotificationRequestDto;
 import com.food.mall.messages.application.handler.INotificationHandler;
+import com.food.mall.messages.infrastructure.configuration.security.SecurityConfig;
+import com.food.mall.messages.infrastructure.exceptionhandler.SecurityErrorHandler;
 import com.food.mall.messages.infrastructure.out.sms.exception.SmsDeliveryException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,7 +12,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -20,12 +28,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(NotificationRestController.class)
+@Import({SecurityConfig.class, SecurityErrorHandler.class})
+@WithMockUser
 class NotificationRestControllerTest {
 
     private static final String NOTIFICATIONS_URL = "/api/v1/notifications";
@@ -37,6 +48,11 @@ class NotificationRestControllerTest {
     private static final String PHONE_REQUIRED_MESSAGE = "El celular es obligatorio";
     private static final String PHONE_PATTERN_MESSAGE = "El celular debe tener máximo 13 caracteres: números y un + inicial opcional";
     private static final String PIN_REQUIRED_MESSAGE = "El PIN es obligatorio";
+    private static final String UNAUTHORIZED_MESSAGE = "Debes iniciar sesión para acceder a este recurso";
+
+    // Token values: the JwtDecoder is mocked, so the text itself is never verified
+    private static final String INVALID_TOKEN = "invalid.jwt.token";
+    private static final String BEARER_PREFIX = "Bearer ";
 
     private static final String VALID_JSON = NotificationRequestDtoTestBuilder.aNotificationRequest().toJson();
 
@@ -44,6 +60,8 @@ class NotificationRestControllerTest {
     private MockMvc mockMvc;
     @MockitoBean
     private INotificationHandler notificationHandler;
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Test
     void sendNotificationShouldReturnNoContentAndCallHandlerWithTheRequest() throws Exception {
@@ -57,6 +75,40 @@ class NotificationRestControllerTest {
         assertThat(requestCaptor.getValue())
                 .usingRecursiveComparison()
                 .isEqualTo(NotificationRequestDtoTestBuilder.aNotificationRequest().build());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void sendNotificationShouldReturnUnauthorizedWithoutToken() throws Exception {
+        perform(VALID_JSON)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value(UNAUTHORIZED_MESSAGE));
+
+        verify(notificationHandler, never()).sendNotification(any());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void sendNotificationShouldReturnUnauthorizedWhenTokenIsInvalid() throws Exception {
+        when(jwtDecoder.decode(INVALID_TOKEN)).thenThrow(new BadJwtException("invalid signature"));
+
+        mockMvc.perform(post(NOTIFICATIONS_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_JSON)
+                        .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + INVALID_TOKEN))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value(UNAUTHORIZED_MESSAGE));
+
+        verify(notificationHandler, never()).sendNotification(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"3005698325", "+573005698325", "1"})
+    void sendNotificationShouldAcceptPhoneNumbersThatMatchThePattern(String phoneNumber) throws Exception {
+        String json = NotificationRequestDtoTestBuilder.aNotificationRequest().withPhoneNumber(phoneNumber).toJson();
+
+        perform(json).andExpect(status().isNoContent());
     }
 
     @ParameterizedTest
