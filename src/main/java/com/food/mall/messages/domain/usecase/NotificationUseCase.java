@@ -15,7 +15,7 @@ public class NotificationUseCase implements INotificationServicePort {
     }
 
     @Override
-    public void sendOrderReadyNotification(String phoneNumber, String pin) {
+    public void sendNotification(String phoneNumber, String pin) {
         NotificationModel notification = NotificationModel.builder()
                 .phoneNumber(phoneNumber)
                 .message(ORDER_READY_MESSAGE.formatted(pin))

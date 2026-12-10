@@ -1,6 +1,6 @@
 package com.food.mall.messages.application.handler.impl;
 
-import com.food.mall.messages.application.dto.request.OrderReadyNotificationRequestDto;
+import com.food.mall.messages.application.dto.request.NotificationRequestDto;
 import com.food.mall.messages.application.handler.INotificationHandler;
 import com.food.mall.messages.domain.api.INotificationServicePort;
 import lombok.AllArgsConstructor;
@@ -13,8 +13,8 @@ public class NotificationHandler implements INotificationHandler {
     private final INotificationServicePort notificationService;
 
     @Override
-    public void sendOrderReadyNotification(OrderReadyNotificationRequestDto orderReadyNotification) {
-        notificationService.sendOrderReadyNotification(orderReadyNotification.phoneNumber(),
-                orderReadyNotification.pin());
+    public void sendNotification(NotificationRequestDto notification) {
+        notificationService.sendNotification(notification.phoneNumber(),
+                notification.pin());
     }
 }

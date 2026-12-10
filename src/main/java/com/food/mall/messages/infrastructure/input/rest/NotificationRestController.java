@@ -1,6 +1,6 @@
 package com.food.mall.messages.infrastructure.input.rest;
 
-import com.food.mall.messages.application.dto.request.OrderReadyNotificationRequestDto;
+import com.food.mall.messages.application.dto.request.NotificationRequestDto;
 import com.food.mall.messages.application.handler.INotificationHandler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,10 +26,10 @@ public class NotificationRestController {
     @ApiResponse(responseCode = "204", description = "SMS enviado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos o celular con formato incorrecto")
     @ApiResponse(responseCode = "503", description = "No se pudo enviar el SMS")
-    @PostMapping("/statuses/order-ready")
-    public ResponseEntity<Void> sendOrderReadyNotification(
-            @Valid @RequestBody OrderReadyNotificationRequestDto orderReadyNotificationRequestDto) {
-        notificationHandler.sendOrderReadyNotification(orderReadyNotificationRequestDto);
+    @PostMapping("")
+    public ResponseEntity<Void> sendNotification(
+            @Valid @RequestBody NotificationRequestDto orderReadyNotificationRequestDto) {
+        notificationHandler.sendNotification(orderReadyNotificationRequestDto);
         return ResponseEntity.noContent().build();
     }
 }

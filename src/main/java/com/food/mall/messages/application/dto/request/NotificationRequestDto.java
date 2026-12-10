@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 @Schema(description = "Datos para avisarle al cliente que su pedido está listo")
-public record OrderReadyNotificationRequestDto(
+public record NotificationRequestDto(
 
         // same rule as the phone number in food_mall_users: up to 13 characters, optional leading +
         @Schema(example = "+573005698325")
