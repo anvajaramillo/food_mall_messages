@@ -18,3 +18,7 @@ aws:
     sms-type: ${AWS_SNS_SMS_TYPE:Transactional}
     sms_data_type: String
     sms_attribute_type: AWS.SNS.SMS.SMSType
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
