@@ -12,7 +12,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static com.food.mall.messages.domain.model.builder.NotificationModelTestBuilder.PHONE_NUMBER;
 import static com.food.mall.messages.domain.model.builder.NotificationModelTestBuilder.PIN;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
